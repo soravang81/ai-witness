@@ -1,0 +1,25 @@
+# Supabase Configuration Example
+# Copy this to .env.local and replace with your actual Supabase project credentials
+
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key-here
+
+# To get these values:
+# 1. Go to https://supabase.com/
+# 2. Create a new project or select existing one
+# 3. Go to Settings > API
+# 4. Copy the Project URL and anon/public key
+# 5. Create a 'recordings' bucket in Storage
+# 6. Create a 'recordings' table in Database with appropriate columns
+
+# Database and Storage Setup:
+# 1. Go to SQL Editor in Supabase dashboard
+# 2. Copy and paste the contents of supabase-setup.sql
+# 3. Run the script to create table, bucket, and policies
+# 4. This will set up everything needed for the app to work
+
+# Alternative manual setup:
+# 1. Go to Storage in Supabase dashboard
+# 2. Create a new bucket called 'recordings' and set it to public
+# 3. Go to Database and create the recordings table
+# 4. Disable RLS or create appropriate policies for development 

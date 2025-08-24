@@ -1,0 +1,210 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // or "mysql", "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  name            String?
+  passwordHash    String
+  plan            Plan     @default(FREELANCER)
+  recordingsLeft  Int      @default(10)
+  subscriptionId  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  recordings      Recording[]
+  legalReports    LegalReport[]
+  apiKeys         ApiKey[]
+  
+  @@map("users")
+}
+
+model Recording {
+  id                String   @id @default(cuid())
+  sessionId         String   @unique
+  userId            String
+  title             String?
+  duration          Int      // milliseconds
+  fileSize          Int      // bytes
+  format            String   @default("webm")
+  quality           String   @default("HD 1080p")
+  status            RecordingStatus @default(PROCESSING)
+  
+  // File storage
+  videoUrl          String?
+  thumbnailUrl      String?
+  
+  // Blockchain verification
+  blockchainHash    String   @unique
+  ethereumTxHash    String?
+  ipfsHash          String?
+  
+  // Timestamps
+  recordingStarted  DateTime
+  recordingEnded    DateTime
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // Relations
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  metadata          RecordingMetadata?
+  activities        Activity[]
+  legalReports      LegalReport[]
+  
+  @@map("recordings")
+}
+
+model RecordingMetadata {
+  id              String   @id @default(cuid())
+  recordingId     String   @unique
+  
+  // System info
+  userAgent       String
+  platform        String
+  language        String
+  timezone        String
+  screenResolution String
+  colorDepth      Int
+  pixelRatio      Float
+  
+  // Network info
+  ipAddress       String
+  isp             String?
+  location        String?
+  coordinates     Json?    // {lat, lng, accuracy}
+  
+  // Legal metadata
+  consentProvided Boolean  @default(true)
+  jurisdictionCompliant Boolean @default(true)
+  dataRetentionPolicy String @default("7 years")
+  encryptionLevel String @default("AES-256")
+  
+  // Compliance scores
+  integrityScore  Int      @default(0)
+  complianceScore Int      @default(0)
+  admissible      Boolean  @default(false)
+  
+  recording       Recording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+  
+  @@map("recording_metadata")
+}
+
+model Activity {
+  id              String   @id @default(cuid())
+  recordingId     String
+  
+  timestamp       DateTime
+  activity        String
+  details         String?
+  category        ActivityCategory
+  confidence      Int      // 0-100
+  
+  // AI analysis
+  windowTitle     String?
+  processName     String?
+  url             String?
+  keywordMatches  String[] // Array of matched keywords
+  
+  recording       Recording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+  
+  @@map("activities")
+}
+
+model LegalReport {
+  id              String   @id @default(cuid())
+  recordingId     String
+  userId          String
+  
+  reportType      ReportType
+  caseId          String?
+  generatedAt     DateTime @default(now())
+  
+  // Report content
+  affidavit       String?  // Full affidavit text
+  summary         String?
+  keyFindings     Json?    // Structured findings
+  
+  // Export tracking
+  downloaded      Boolean  @default(false)
+  downloadedAt    DateTime?
+  exportFormat    String   @default("json")
+  
+  recording       Recording @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("legal_reports")
+}
+
+model ApiKey {
+  id              String   @id @default(cuid())
+  userId          String
+  keyHash         String   @unique
+  name            String
+  permissions     Permission[]
+  usageCount      Int      @default(0)
+  lastUsed        DateTime?
+  expiresAt       DateTime?
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("api_keys")
+}
+
+model BlockchainTransaction {
+  id              String   @id @default(cuid())
+  recordingId     String?
+  txHash          String   @unique
+  blockNumber     Int?
+  gasUsed         Int?
+  status          String   @default("pending")
+  network         String   @default("ethereum")
+  createdAt       DateTime @default(now())
+  confirmedAt     DateTime?
+  
+  @@map("blockchain_transactions")
+}
+
+// Enums
+enum Plan {
+  FREELANCER
+  PROFESSIONAL  
+  ENTERPRISE
+}
+
+enum RecordingStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+  ARCHIVED
+}
+
+enum ActivityCategory {
+  LEGAL
+  DOCUMENT
+  COMMUNICATION
+  FINANCIAL
+  GENERAL
+}
+
+enum ReportType {
+  COURT_AFFIDAVIT
+  UPWORK_DISPUTE
+  HR_INCIDENT
+  CUSTOM
+}
+
+enum Permission {
+  READ_RECORDINGS
+  CREATE_RECORDINGS
+  DELETE_RECORDINGS
+  GENERATE_REPORTS
+  MANAGE_USERS
+}

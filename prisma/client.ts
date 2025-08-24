@@ -1,0 +1,12 @@
+// singleton client for prisma
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+if (process.env.NODE_ENV !== 'production') global.prisma = prisma;
+
+declare global {
+  var prisma: PrismaClient | undefined;
+}
+
+export default prisma;
